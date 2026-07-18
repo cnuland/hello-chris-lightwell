@@ -1,0 +1,99 @@
+# Part 1 — local orchestration via `podman kube play podman/lightwell-lab.yaml`
+# Kubernetes YAML dialect on purpose: k8s/base reuses these same definitions.
+#
+# Artifactory >= 7.10x requires PostgreSQL (embedded Derby is no longer
+# allowed), so the pod runs two containers: PostgreSQL 16 (CentOS Stream 9
+# image) and Artifactory OSS, talking over localhost.
+#
+# Credentials below are throwaway lab defaults for the local sandbox only —
+# override them for anything shared. RHLN credentials NEVER go in this file.
+#
+# NOTE: the Artifactory image is linux/amd64 only (JFrog ships no arm64 OSS
+# tarball). On Apple Silicon it needs Rosetta-capable podman (>= 5.2); on
+# x86_64 Linux it runs natively.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: artifactory-var
+  labels:
+    app: lightwell-lab
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: artifactory-pgdata
+  labels:
+    app: lightwell-lab
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lightwell-artifactory
+  labels:
+    app: lightwell-lab
+    component: artifactory
+spec:
+  containers:
+    - name: postgresql
+      image: quay.io/sclorg/postgresql-16-c9s:latest
+      env:
+        - name: POSTGRESQL_USER
+          value: artifactory
+        - name: POSTGRESQL_PASSWORD
+          value: lightwell-lab
+        - name: POSTGRESQL_DATABASE
+          value: artifactory
+      ports:
+        - containerPort: 5432
+      volumeMounts:
+        - name: pgdata
+          mountPath: /var/lib/pgsql/data
+    - name: artifactory
+      image: quay.io/cnuland/hello-chris-lightwell-artifactory:7.146.28
+      ports:
+        - containerPort: 8081
+          hostPort: 8081
+        - containerPort: 8082
+          hostPort: 8082
+      env:
+        - name: JF_SHARED_EXTRAJAVAOPTS
+          value: "-Xms512m -Xmx2g"
+        - name: JF_SHARED_DATABASE_TYPE
+          value: postgresql
+        - name: JF_SHARED_DATABASE_DRIVER
+          value: org.postgresql.Driver
+        - name: JF_SHARED_DATABASE_URL
+          value: jdbc:postgresql://localhost:5432/artifactory
+        - name: JF_SHARED_DATABASE_USERNAME
+          value: artifactory
+        - name: JF_SHARED_DATABASE_PASSWORD
+          value: lightwell-lab
+      readinessProbe:
+        httpGet:
+          path: /artifactory/api/system/ping
+          port: 8082
+        initialDelaySeconds: 60
+        periodSeconds: 15
+        failureThreshold: 40
+      volumeMounts:
+        - name: var
+          mountPath: /opt/jfrog/artifactory/var
+  volumes:
+    - name: var
+      persistentVolumeClaim:
+        claimName: artifactory-var
+    - name: pgdata
+      persistentVolumeClaim:
+        claimName: artifactory-pgdata

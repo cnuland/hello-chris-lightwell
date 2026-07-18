@@ -1,0 +1,36 @@
+# Artifactory OSS on Red Hat UBI 9 (freely redistributable, no subscription).
+# The JFrog linux tarball bundles its own JRE and router — x86_64 only, so this
+# image is built for linux/amd64:  podman build --platform linux/amd64 ...
+FROM registry.access.redhat.com/ubi9/ubi-minimal:9.6
+
+ARG ARTIFACTORY_VERSION=7.146.28
+ENV JF_PRODUCT_HOME=/opt/jfrog/artifactory \
+    JF_SHARED_EXTRAJAVAOPTS="-Xms512m -Xmx2g"
+
+RUN microdnf install -y tar gzip findutils shadow-utils hostname procps-ng \
+ && microdnf clean all
+
+RUN curl -fL -o /tmp/artifactory.tar.gz \
+      "https://releases.jfrog.io/artifactory/bintray-artifactory/org/artifactory/oss/jfrog-artifactory-oss/${ARTIFACTORY_VERSION}/jfrog-artifactory-oss-${ARTIFACTORY_VERSION}-linux.tar.gz" \
+ && mkdir -p /opt/jfrog \
+ && tar -xzf /tmp/artifactory.tar.gz -C /opt/jfrog \
+ && rm /tmp/artifactory.tar.gz \
+ && mv /opt/jfrog/artifactory-oss-* "${JF_PRODUCT_HOME}" \
+ # Pristine copy of var/ used to seed an empty mounted volume at first start
+ && cp -r "${JF_PRODUCT_HOME}/var" "${JF_PRODUCT_HOME}/var.seed" \
+ && useradd -u 1030 -g 0 -d "${JF_PRODUCT_HOME}" -s /sbin/nologin artifactory \
+ # OpenShift restricted SCC runs as an arbitrary UID in group 0
+ && chgrp -R 0 "${JF_PRODUCT_HOME}" \
+ && chmod -R g=u "${JF_PRODUCT_HOME}"
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod 0775 /usr/local/bin/entrypoint.sh
+
+VOLUME ["${JF_PRODUCT_HOME}/var"]
+EXPOSE 8081 8082
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=300s \
+  CMD curl -fs http://localhost:8082/artifactory/api/system/ping || exit 1
+
+USER 1030
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

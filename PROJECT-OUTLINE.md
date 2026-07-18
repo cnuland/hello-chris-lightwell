@@ -38,16 +38,23 @@ hello-chris-lightwell/
 Docs (README/CLAUDE/AGENTS/SKILLS/outline), `.gitignore`, `.env` handling,
 background research, standalone git repo.
 
-### Phase 1 — Artifactory container
-- Containerfile on `registry.access.redhat.com/ubi9/ubi` (or ubi-minimal):
-  download + install pinned Artifactory OSS tarball from JFrog releases.
-- Non-root, arbitrary-UID safe (restricted SCC); `var/` externalized to a volume.
-- **Accept:** `podman run` → UI on :8082, `api/system/ping` returns OK.
+### Phase 1 — Artifactory container (✅ done)
+- Containerfile on `ubi9/ubi-minimal:9.6`, Artifactory OSS **7.146.28** pinned;
+  non-root UID 1030 / group 0, arbitrary-UID safe; `var/` seeded by entrypoint.
+- Image published: `quay.io/cnuland/hello-chris-lightwell-artifactory` (amd64
+  only — JFrog ships no arm64 tarball).
+- **Accepted:** verified on the ironman cluster (restricted SCC) —
+  `api/system/ping` → OK. Local qemu emulation on Apple Silicon crashes
+  Artifactory's Go binaries; x86_64 or Rosetta podman ≥ 5.2 required locally.
+- Finding: Artifactory ≥ 7.10x refuses embedded Derby — PostgreSQL is
+  mandatory, added as a second container (`quay.io/sclorg/postgresql-16-c9s`).
 
-### Phase 2 — Podman orchestration (Part 1)
-- `podman/lightwell-lab.yaml` in Kubernetes YAML dialect: Artifactory pod +
-  named volume + published ports (8081/8082).
-- **Accept:** `podman kube play` brings the stack up cleanly; `--down` cleans up.
+### Phase 2 — Podman orchestration (✅ done)
+- `podman/lightwell-lab.yaml` in Kubernetes YAML dialect: one pod with
+  PostgreSQL 16 + Artifactory over localhost, PVC-backed volumes, ports
+  8081/8082 published.
+- **Accepted:** `podman kube play` creates and tears down the stack cleanly;
+  the identical two-container topology boots green on the cluster (x86_64).
 
 ### Phase 3 — Quarkus hello-world
 - Minimal REST app (`GET /hello`); `settings.xml` mirrors all repos to the lab

@@ -21,6 +21,7 @@ flowchart LR
 ```
 
 - **`hello-chris-lightwell-artifactory`** — Artifactory OSS installed on a freely available Red Hat family base image (UBI 9 — no subscription required). Hosts the `lightwell-remote` remote repository that proxies and caches RHLN packages.
+- **PostgreSQL 16** (`quay.io/sclorg/postgresql-16-c9s`, CentOS Stream 9) — required backing database; Artifactory ≥ 7.10x no longer allows its embedded Derby DB.
 - **`hello-chris-lightwell-maven`** — a minimal Quarkus "hello world" app whose Maven build resolves every dependency **through** the Artifactory instance, proving the RHLN chain works end to end.
 
 Prebuilt images:
@@ -33,6 +34,7 @@ podman pull quay.io/cnuland/hello-chris-lightwell-maven
 ## Prerequisites
 
 - Podman 4+ (local path) or a Kubernetes/OpenShift cluster with `kubectl`/`oc` (cluster path)
+- An **x86_64** host for the local path — JFrog ships the Artifactory OSS tarball for x86_64 only. On Apple Silicon, use podman ≥ 5.2 with Rosetta, or use the cluster path.
 - An active **Red Hat Lightwell Network membership** and an RHLN **service account** (see below)
 - ~4 GB RAM free for Artifactory
 
