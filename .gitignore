@@ -1,0 +1,23 @@
+# Secrets — never commit. RHLN service-account credentials, Quay robot tokens,
+# and cluster tokens live in .env (see README for setup).
+.env
+*.env
+!.env.example
+
+# Certs / keys (Lightwell access certs are confidential — Red Hat ToU)
+certs/
+*.pem
+*.key
+*.p12
+*.jks
+*.token
+kubeconfig*
+
+# Build output
+target/
+*.class
+.quarkus/
+
+# OS / editor noise
+.DS_Store
+*.swp
