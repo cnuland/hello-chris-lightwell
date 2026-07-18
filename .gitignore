@@ -13,6 +13,9 @@ certs/
 *.token
 kubeconfig*
 
+# Personal demo/recording scripts — not part of the public lab
+script/
+
 # Build output
 target/
 *.class

@@ -128,6 +128,7 @@ In the Artifactory UI, browse **Artifacts → lightwell-remote-cache** to verify
 | `podman/` | `podman kube play` YAML (Part 1) |
 | `k8s/` | Kustomize base + overlays, incl. BuildConfigs (Part 2) |
 | `scripts/` | Helper scripts (Artifactory bootstrap, push to Quay, endpoint tests) |
+| `doc/architecture.md` | Full deployment diagrams — local Podman and OpenShift |
 | `doc/issues.md` | Known issues — **read Issue #1 on transitive-dependency drift** |
 | `SKILLS.md` | Step-by-step RHLN + Artifactory procedures |
 | `PROJECT-OUTLINE.md` | Build phases and acceptance criteria |
