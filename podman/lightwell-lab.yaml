@@ -97,3 +97,27 @@ spec:
     - name: pgdata
       persistentVolumeClaim:
         claimName: artifactory-pgdata
+---
+# Quarkus hello-world built THROUGH the lab Artifactory (see
+# containers/quarkus-app). Runtime has no Artifactory dependency — the proxy
+# chain is exercised at image-build time.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lightwell-app
+  labels:
+    app: lightwell-lab
+    component: quarkus-app
+spec:
+  containers:
+    - name: app
+      image: quay.io/cnuland/hello-chris-lightwell-maven:latest
+      ports:
+        - containerPort: 8080
+          hostPort: 8080
+      readinessProbe:
+        httpGet:
+          path: /hello
+          port: 8080
+        initialDelaySeconds: 5
+        periodSeconds: 10

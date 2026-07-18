@@ -1,0 +1,30 @@
+# Quarkus hello-world whose Maven build resolves ONLY through the lab
+# Artifactory (see settings.xml) — proving the RHLN proxy chain end to end.
+#
+# ARTIFACTORY_URL defaults to the in-cluster/in-pod service name. For a local
+# `podman build` against the podman-published port, override with:
+#   --build-arg ARTIFACTORY_URL=http://host.containers.internal:8082/artifactory/maven-virtual
+FROM registry.access.redhat.com/ubi9/openjdk-21:1.21 AS build
+
+ARG ARTIFACTORY_URL=http://artifactory:8082/artifactory/maven-virtual
+# Resolver credentials (Artifactory OSS cannot enable anonymous access via
+# API). In-cluster these come from the artifactory-resolver Secret through the
+# BuildConfig; locally pass --build-arg. Build-stage only — not in the runtime image.
+ARG MVN_RESOLVER_USER=""
+ARG MVN_RESOLVER_TOKEN=""
+ENV ARTIFACTORY_URL=${ARTIFACTORY_URL} \
+    MVN_RESOLVER_USER=${MVN_RESOLVER_USER} \
+    MVN_RESOLVER_TOKEN=${MVN_RESOLVER_TOKEN}
+
+WORKDIR /build
+COPY --chown=185 pom.xml settings.xml ./
+COPY --chown=185 src ./src
+RUN mvn -B -s settings.xml package -DskipTests
+
+FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.21
+
+COPY --from=build --chown=185 /build/target/quarkus-app/ /deployments/
+ENV JAVA_OPTS_APPEND="-Dquarkus.http.host=0.0.0.0"
+EXPOSE 8080
+USER 185
+CMD ["java", "-jar", "/deployments/quarkus-run.jar"]

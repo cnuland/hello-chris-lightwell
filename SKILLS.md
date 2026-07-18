@@ -106,6 +106,12 @@ oc create secret generic rhln-service-account \
   --from-literal=token="$RHLN_SA_TOKEN"
 
 oc apply -k k8s/overlays/openshift
+
+# Bootstrap the lab repos (OSS has no repo-creation REST API — this uses the
+# YAML PATCH workaround, see doc/issues.md Issue #2) and mint the build token
+cat scripts/bootstrap-artifactory.sh | oc exec -i deploy/<artifactory-deploy> -c artifactory -- bash -s
+./scripts/mint-resolver-token.sh <artifactory-deploy>
+
 oc start-build hello-chris-lightwell-artifactory --follow
 oc start-build hello-chris-lightwell-maven --follow
 ```

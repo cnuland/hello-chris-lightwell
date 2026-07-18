@@ -105,6 +105,16 @@ curl -s http://localhost:8080/hello
 
 In the Artifactory UI, browse **Artifacts → lightwell-remote-cache** to verify packages were served from `packages.redhat.com` and carry Red Hat's signatures.
 
+> [!WARNING]
+> **A green build is not proof the remediation shipped.** Maven's transitive
+> version mediation can silently replace an RHLN-remediated dependency with a
+> higher, unremediated upstream version served through the same virtual repo —
+> so your scanner keeps flagging the CVE you "fixed". Read
+> [doc/issues.md](doc/issues.md) (Issue #1) for the failure mechanics and the
+> required mitigations: `dependencyManagement` pinning / BOM import,
+> maven-enforcer convergence rules, and virtual-repo ordering + exclude
+> patterns on the Central fallback.
+
 ## Repository layout
 
 | Path | Purpose |
@@ -113,7 +123,8 @@ In the Artifactory UI, browse **Artifacts → lightwell-remote-cache** to verify
 | `containers/quarkus-app/` | Quarkus hello-world source + Containerfile (Maven via Artifactory) |
 | `podman/` | `podman kube play` YAML (Part 1) |
 | `k8s/` | Kustomize base + overlays, incl. BuildConfigs (Part 2) |
-| `scripts/` | Helper scripts (push to Quay, endpoint tests) |
+| `scripts/` | Helper scripts (Artifactory bootstrap, push to Quay, endpoint tests) |
+| `doc/issues.md` | Known issues — **read Issue #1 on transitive-dependency drift** |
 | `SKILLS.md` | Step-by-step RHLN + Artifactory procedures |
 | `PROJECT-OUTLINE.md` | Build phases and acceptance criteria |
 

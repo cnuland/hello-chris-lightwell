@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Forces EVERY dependency through the lab Artifactory so the build proves
+     the Lightwell chain. ARTIFACTORY_URL and the resolver credentials are
+     injected by the Containerfile / BuildConfig (see README).
+     Note: Artifactory OSS has no anonymous-access or permissions REST API,
+     so the lab resolves with an access token (see scripts/mint-resolver-token.sh). -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+  <servers>
+    <server>
+      <id>lab-artifactory</id>
+      <username>${env.MVN_RESOLVER_USER}</username>
+      <password>${env.MVN_RESOLVER_TOKEN}</password>
+    </server>
+  </servers>
+  <mirrors>
+    <mirror>
+      <id>lab-artifactory</id>
+      <name>hello-chris-lightwell lab Artifactory</name>
+      <mirrorOf>*</mirrorOf>
+      <url>${env.ARTIFACTORY_URL}</url>
+    </mirror>
+  </mirrors>
+</settings>

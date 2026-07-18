@@ -56,19 +56,30 @@ background research, standalone git repo.
 - **Accepted:** `podman kube play` creates and tears down the stack cleanly;
   the identical two-container topology boots green on the cluster (x86_64).
 
-### Phase 3 — Quarkus hello-world
-- Minimal REST app (`GET /hello`); `settings.xml` mirrors all repos to the lab
-  Artifactory `maven-virtual` (lightwell-remote first).
-- Multi-stage Containerfile; runtime on `ubi9/openjdk-21-runtime`.
-- Added to the Podman YAML as a second pod/container.
-- **Accept:** build succeeds with Central unreachable except via Artifactory;
-  `curl :8080/hello` works; deps visible in `lightwell-remote-cache`.
+### Phase 3 — Quarkus hello-world (✅ done)
+- Minimal REST app (`GET /hello`), Quarkus 3.15.2 / Java 21; `settings.xml`
+  mirrors ALL repos to the lab `maven-virtual` and authenticates with the
+  `artifactory-resolver` token secret (OSS can't enable anonymous access —
+  doc/issues.md Issue #2; token minted by `scripts/mint-resolver-token.sh`).
+- Multi-stage Containerfile (`ubi9/openjdk-21` → `ubi9/openjdk-21-runtime`),
+  maven-compiler-plugin pinned (Maven 3.8 super-POM defaults to 3.1).
+- Built ON-CLUSTER via binary docker-strategy BuildConfig; output pushed
+  straight to `quay.io/cnuland/hello-chris-lightwell-maven:latest`.
+- Second pod added to the Podman YAML; Artifactory repos bootstrapped by
+  `scripts/bootstrap-artifactory.sh` (YAML PATCH — repo REST API is Pro-only).
+- **Accepted:** app deployed on ironman answers `/hello`; quarkus-rest 3.15.2
+  jar+pom and 99 io.quarkus artifact groups verified in
+  `central-remote-cache` — the full dependency graph flowed through the proxy.
 
 ### Phase 4 — Kustomize + BuildConfig (Part 2)
 - `k8s/base` mirrors the Podman YAML; overlays add platform pieces.
 - Docker-strategy BuildConfigs (git source = this repo) + ImageStreams so anyone
   can build on their own cluster; `rhln-service-account` secret consumed by the
   Artifactory config, never committed.
+- Note: ironman's internal image registry is down (connection refused), so the
+  overlay's BuildConfigs output to Quay `DockerImage` targets with the
+  `quay-push` secret instead of ImageStreamTags — keep an ImageStream variant
+  documented for clusters with a working registry.
 - **Accept:** `oc apply -k k8s/overlays/openshift` on the ironman lab cluster
   (namespace `hello-chris-lightwell`) deploys green; both `oc start-build`s
   succeed.
@@ -85,6 +96,10 @@ background research, standalone git repo.
   provenance check, app health.
 - **Accept:** RHLN artifacts cached from `packages.redhat.com` with Red Hat
   signatures; Quarkus build consumed at least one Lightwell-remediated artifact.
+- Must also demonstrate **transitive-dependency drift** (doc/issues.md Issue
+  #1): show an unpinned transitive pulling the upstream version past a
+  remediation, then the fix (dependencyManagement pin + enforcer + virtual-repo
+  fencing) — proving the lab catches the false-confidence failure mode.
 
 ## Open questions
 
