@@ -84,13 +84,22 @@ background research, standalone git repo.
 - **Accept:** `oc apply -k k8s/overlays/openshift` (namespace
   `hello-chris-lightwell`) deploys green; both `oc start-build`s succeed.
 
-### Phase 5 — Publish to Quay
+### Phase 5 — Publish to Quay (✅ done)
+- Both images live and pulled anonymously by cluster deployments:
+  `hello-chris-lightwell-artifactory:7.146.28` (local build + push) and
+  `hello-chris-lightwell-maven:latest` (built on-cluster via BuildConfig,
+  pushed by the `quay-push` secret).
 - Push both images with the robot account from `.env`:
   `quay.io/cnuland/hello-chris-lightwell-artifactory`,
   `quay.io/cnuland/hello-chris-lightwell-maven`.
 - **Accept:** anonymous `podman pull` of both images works.
 
-### Phase 6 — Lightwell endpoint validation (the payoff)
+### Phase 6 — Lightwell endpoint validation (✅ done — see doc/demo-validated-pipeline.md)
+- Both RHLN tiers wired and verified (remediated `.rhlw-00001` rebuilds with
+  PGP signatures; validated same-GAV rebuilds). Upstream→validated swap of
+  jackson-dataformat-properties 2.21.2 proven by SHA-256 flip and confirmed
+  in the running app. `scripts/test-endpoints.sh`: 7/7 green on persistent
+  storage.
 - Configure `lightwell-remote` per SKILLS.md Skill 2 with real RHLN credentials.
 - Run `scripts/test-endpoints.sh`: ping, authenticated RHLN fetch, cache
   provenance check, app health.
