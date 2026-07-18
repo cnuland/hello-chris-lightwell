@@ -43,7 +43,7 @@ background research, standalone git repo.
   non-root UID 1030 / group 0, arbitrary-UID safe; `var/` seeded by entrypoint.
 - Image published: `quay.io/cnuland/hello-chris-lightwell-artifactory` (amd64
   only — JFrog ships no arm64 tarball).
-- **Accepted:** verified on the ironman cluster (restricted SCC) —
+- **Accepted:** verified on an OpenShift cluster (restricted SCC) —
   `api/system/ping` → OK. Local qemu emulation on Apple Silicon crashes
   Artifactory's Go binaries; x86_64 or Rosetta podman ≥ 5.2 required locally.
 - Finding: Artifactory ≥ 7.10x refuses embedded Derby — PostgreSQL is
@@ -67,26 +67,22 @@ background research, standalone git repo.
   straight to `quay.io/cnuland/hello-chris-lightwell-maven:latest`.
 - Second pod added to the Podman YAML; Artifactory repos bootstrapped by
   `scripts/bootstrap-artifactory.sh` (YAML PATCH — repo REST API is Pro-only).
-- **Accepted:** app deployed on ironman answers `/hello`; quarkus-rest 3.15.2
+- **Accepted:** deployed app answers `/hello`; quarkus-rest 3.15.2
   jar+pom and 99 io.quarkus artifact groups verified in
   `central-remote-cache` — the full dependency graph flowed through the proxy.
 
 ### Phase 4 — Kustomize + BuildConfig (Part 2) (✅ done)
-- Deployed to ironman via `k8s/overlays/openshift-ephemeral` — the cluster's
-  NFS provisioner backend (10.0.10.11) is unreachable, so PVCs can't bind;
-  the ephemeral overlay swaps emptyDir in and drops the PVCs. Base + standard
-  overlays keep real PVCs for healthy clusters.
+- Deployed and verified on an OpenShift lab cluster; base assumes working
+  dynamic storage (PVCs for Artifactory data and PostgreSQL).
 - `k8s/base` mirrors the Podman YAML; overlays add platform pieces.
 - Docker-strategy BuildConfigs (git source = this repo) + ImageStreams so anyone
   can build on their own cluster; `rhln-service-account` secret consumed by the
   Artifactory config, never committed.
-- Note: ironman's internal image registry is down (connection refused), so the
-  overlay's BuildConfigs output to Quay `DockerImage` targets with the
-  `quay-push` secret instead of ImageStreamTags — keep an ImageStream variant
-  documented for clusters with a working registry.
-- **Accept:** `oc apply -k k8s/overlays/openshift` on the ironman lab cluster
-  (namespace `hello-chris-lightwell`) deploys green; both `oc start-build`s
-  succeed.
+- BuildConfigs output to Quay `DockerImage` targets (the canonical published
+  lab images) with the `quay-push` secret; switching output to an
+  ImageStreamTag for cluster-internal images is documented in the manifest.
+- **Accept:** `oc apply -k k8s/overlays/openshift` (namespace
+  `hello-chris-lightwell`) deploys green; both `oc start-build`s succeed.
 
 ### Phase 5 — Publish to Quay
 - Push both images with the robot account from `.env`:

@@ -1,10 +1,9 @@
 # On-cluster builds (docker strategy) so anyone can build both images without
 # a local container engine.
 #
-# Output goes straight to Quay (DockerImage + quay-push secret) because this
-# also serves clusters whose internal image registry is disabled. On a cluster
-# with a working registry you can switch output.to to an ImageStreamTag and
-# drop the pushSecret.
+# Output goes to Quay (DockerImage + quay-push secret) — those are the
+# canonical published lab images. To keep builds cluster-internal instead,
+# switch output.to to an ImageStreamTag and drop the pushSecret.
 #
 # Prereqs (see README / SKILLS.md Skill 7):
 #   oc create secret docker-registry quay-push ...        # from .env
