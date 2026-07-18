@@ -1,0 +1,27 @@
+# Adjust hosts (and ingressClassName if needed) for your cluster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lightwell-lab
+spec:
+  rules:
+    - host: artifactory.lightwell.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: artifactory
+                port:
+                  number: 8082
+    - host: app.lightwell.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: lightwell-app
+                port:
+                  number: 8080

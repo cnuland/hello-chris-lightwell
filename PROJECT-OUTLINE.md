@@ -71,7 +71,11 @@ background research, standalone git repo.
   jar+pom and 99 io.quarkus artifact groups verified in
   `central-remote-cache` — the full dependency graph flowed through the proxy.
 
-### Phase 4 — Kustomize + BuildConfig (Part 2)
+### Phase 4 — Kustomize + BuildConfig (Part 2) (✅ done)
+- Deployed to ironman via `k8s/overlays/openshift-ephemeral` — the cluster's
+  NFS provisioner backend (10.0.10.11) is unreachable, so PVCs can't bind;
+  the ephemeral overlay swaps emptyDir in and drops the PVCs. Base + standard
+  overlays keep real PVCs for healthy clusters.
 - `k8s/base` mirrors the Podman YAML; overlays add platform pieces.
 - Docker-strategy BuildConfigs (git source = this repo) + ImageStreams so anyone
   can build on their own cluster; `rhln-service-account` secret consumed by the

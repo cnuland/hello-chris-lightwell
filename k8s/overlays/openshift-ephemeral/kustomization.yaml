@@ -1,0 +1,34 @@
+# OpenShift overlay WITHOUT persistent storage — for clusters with no working
+# dynamic provisioner. Everything (Artifactory repos, tokens, admin password,
+# cached artifacts) is lost on pod restart: re-run scripts/bootstrap-artifactory.sh
+# and scripts/configure-lightwell-remote.sh afterwards.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../openshift
+
+patches:
+  - target:
+      kind: Deployment
+      name: artifactory
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/volumes
+        value:
+          - name: var
+            emptyDir: {}
+          - name: pgdata
+            emptyDir: {}
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: artifactory-var
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: artifactory-pgdata

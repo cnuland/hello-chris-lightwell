@@ -77,6 +77,13 @@ The Podman definition uses the same Kubernetes YAML dialect as the cluster deplo
 ```bash
 oc new-project hello-chris-lightwell
 oc apply -k k8s/overlays/openshift     # plain Kubernetes: k8s/overlays/kubernetes
+# no working dynamic storage? use the ephemeral variant:
+#   oc apply -k k8s/overlays/openshift-ephemeral
+
+# bootstrap the Artifactory repos + build token, then wire up RHLN:
+cat scripts/bootstrap-artifactory.sh | oc exec -i deploy/artifactory -c artifactory -- bash -s
+./scripts/mint-resolver-token.sh artifactory
+./scripts/configure-lightwell-remote.sh artifactory   # reads the rhln-service-account Secret
 ```
 
 The OpenShift overlay includes **BuildConfigs** and ImageStreams so both containers build directly on your cluster from this repo — no local build or registry push required:

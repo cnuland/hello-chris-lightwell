@@ -1,0 +1,79 @@
+# On-cluster builds (docker strategy) so anyone can build both images without
+# a local container engine.
+#
+# Output goes straight to Quay (DockerImage + quay-push secret) because this
+# also serves clusters whose internal image registry is disabled. On a cluster
+# with a working registry you can switch output.to to an ImageStreamTag and
+# drop the pushSecret.
+#
+# Prereqs (see README / SKILLS.md Skill 7):
+#   oc create secret docker-registry quay-push ...        # from .env
+#   ./scripts/mint-resolver-token.sh artifactory          # artifactory-resolver secret
+#
+# Git-source builds require this repo to be reachable; to build uncommitted
+# work use a binary build instead:
+#   oc start-build hello-chris-lightwell-maven --from-dir=containers/quarkus-app
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: hello-chris-lightwell-artifactory
+  labels:
+    app: artifactory
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/cnuland/hello-chris-lightwell.git
+    contextDir: containers/artifactory
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Containerfile
+  output:
+    to:
+      kind: DockerImage
+      name: quay.io/cnuland/hello-chris-lightwell-artifactory:7.146.28
+    pushSecret:
+      name: quay-push
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: hello-chris-lightwell-maven
+  labels:
+    app: lightwell-app
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/cnuland/hello-chris-lightwell.git
+    contextDir: containers/quarkus-app
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Containerfile
+      env:
+        - name: MVN_RESOLVER_USER
+          valueFrom:
+            secretKeyRef:
+              name: artifactory-resolver
+              key: username
+        - name: MVN_RESOLVER_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: artifactory-resolver
+              key: token
+  output:
+    to:
+      kind: DockerImage
+      name: quay.io/cnuland/hello-chris-lightwell-maven:latest
+    pushSecret:
+      name: quay-push
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi

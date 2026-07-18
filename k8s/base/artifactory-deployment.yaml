@@ -1,0 +1,104 @@
+# Mirrors podman/lightwell-lab.yaml (keep the two in sync — see AGENTS.md):
+# PostgreSQL 16 + Artifactory OSS in one pod, talking over localhost.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: artifactory
+  labels:
+    app: artifactory
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # RWO volumes — never two pods at once
+  selector:
+    matchLabels:
+      app: artifactory
+  template:
+    metadata:
+      labels:
+        app: artifactory
+    spec:
+      containers:
+        - name: postgresql
+          image: quay.io/sclorg/postgresql-16-c9s:latest
+          env:
+            - name: POSTGRESQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: artifactory-db
+                  key: username
+            - name: POSTGRESQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: artifactory-db
+                  key: password
+            - name: POSTGRESQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: artifactory-db
+                  key: database
+          ports:
+            - containerPort: 5432
+          resources:
+            requests:
+              memory: 512Mi
+              cpu: 250m
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/pgsql/data
+        - name: artifactory
+          image: quay.io/cnuland/hello-chris-lightwell-artifactory:7.146.28
+          ports:
+            - containerPort: 8081
+            - containerPort: 8082
+          env:
+            - name: JF_SHARED_EXTRAJAVAOPTS
+              value: "-Xms512m -Xmx2g"
+            - name: JF_SHARED_DATABASE_TYPE
+              value: postgresql
+            - name: JF_SHARED_DATABASE_DRIVER
+              value: org.postgresql.Driver
+            - name: JF_SHARED_DATABASE_URL
+              value: jdbc:postgresql://localhost:5432/artifactory
+            - name: JF_SHARED_DATABASE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: artifactory-db
+                  key: username
+            - name: JF_SHARED_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: artifactory-db
+                  key: password
+          resources:
+            requests:
+              memory: 3Gi
+              cpu: "1"
+            limits:
+              memory: 5Gi
+          readinessProbe:
+            httpGet:
+              path: /artifactory/api/system/ping
+              port: 8082
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            failureThreshold: 40
+          livenessProbe:
+            httpGet:
+              path: /artifactory/api/system/ping
+              port: 8082
+            initialDelaySeconds: 600
+            periodSeconds: 30
+            failureThreshold: 10
+          volumeMounts:
+            - name: var
+              mountPath: /opt/jfrog/artifactory/var
+      volumes:
+        - name: var
+          persistentVolumeClaim:
+            claimName: artifactory-var
+        - name: pgdata
+          persistentVolumeClaim:
+            claimName: artifactory-pgdata

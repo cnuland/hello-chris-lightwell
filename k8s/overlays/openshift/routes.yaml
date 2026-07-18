@@ -1,0 +1,31 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: artifactory
+  labels:
+    app: artifactory
+spec:
+  to:
+    kind: Service
+    name: artifactory
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: lightwell-app
+  labels:
+    app: lightwell-app
+spec:
+  to:
+    kind: Service
+    name: lightwell-app
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
