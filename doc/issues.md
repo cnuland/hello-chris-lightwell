@@ -67,6 +67,11 @@ happened.
    Central fallback in the virtual repository's resolution order, and add an
    **exclude pattern** on the Central remote for the group/artifact paths RHLN
    remediates — so the vulnerable upstream copy cannot be served at all.
+   **And evict stale caches:** virtual repos serve from any member's existing
+   cache before consulting remotes, so upstream copies cached *before* you
+   added the RHLN repos will keep shadowing them regardless of order —
+   `DELETE` the affected `central-remote-cache` paths after fencing
+   (demonstrated in [demo-validated-pipeline.md](demo-validated-pipeline.md)).
 4. **Verify provenance, not just build success.** Check Red Hat's signature on
    what landed in the final artifact (the lab's `scripts/test-endpoints.sh`
    automates the cache-side check), and confirm the SCA finding clears against

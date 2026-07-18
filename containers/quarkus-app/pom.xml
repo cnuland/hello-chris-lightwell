@@ -13,10 +13,45 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
     <quarkus.platform.version>3.15.2</quarkus.platform.version>
+    <jackson.version>2.21.2</jackson.version>
   </properties>
 
   <dependencyManagement>
     <dependencies>
+      <!-- Pin the Jackson set explicitly (direct entries override the imported
+           Quarkus BOM). 2.21.2 exists BOTH upstream on Maven Central and as a
+           Red Hat Lightwell "validated" rebuild of the same GAV — which copy
+           the build gets is decided by Artifactory's virtual-repo resolution
+           order. See doc/issues.md Issue #1 and the pipeline demo. -->
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-core</artifactId>
+        <version>${jackson.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${jackson.version}</version>
+      </dependency>
+      <!-- annotations publishes no micro versions upstream (2.21, not
+           2.21.2); it still must be pinned here or the imported Quarkus BOM
+           downgrades it to its own 2.17.x, which breaks databind 2.21.2 at
+           runtime (ClassNotFoundException on newer annotation classes). -->
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-annotations</artifactId>
+        <version>2.21</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.dataformat</groupId>
+        <artifactId>jackson-dataformat-properties</artifactId>
+        <version>${jackson.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.dataformat</groupId>
+        <artifactId>jackson-dataformat-xml</artifactId>
+        <version>${jackson.version}</version>
+      </dependency>
       <dependency>
         <groupId>${quarkus.platform.group-id}</groupId>
         <artifactId>quarkus-bom</artifactId>
@@ -31,6 +66,14 @@
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-properties</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-xml</artifactId>
     </dependency>
   </dependencies>
 
